@@ -97,6 +97,7 @@ python app.py [--port 5555] [--host 0.0.0.0] [--interval 30] [--no-checker] [--h
 | `MCPI_DATA_DIR`                             | `./data` | Where `status.json` and `status.db` are stored |
 | `MCPI_HISTORY_DAYS`                         | `7`      | How long to keep history before deleting it |
 | `MCPI_SERVERS_FILE`                         | `./servers.json` | Path to the server list |
+| `MCPI_BASE_PATH`                            |          | Also serve the site under a sub-path, e.g. `/mcpi` for `example.com/mcpi/` behind a reverse proxy that keeps the prefix. The root keeps working |
 
 Check every server once from the terminal:
 

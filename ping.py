@@ -40,20 +40,26 @@ def parse_pong(data):
     return data[35:35 + length].decode("utf-8", errors="replace")
 
 
+def resolve(host, port):
+    """Addresses for host, IPv4 first: many containers and networks have no working IPv6."""
+    infos = socket.getaddrinfo(host, port, type=socket.SOCK_DGRAM)
+    return sorted(infos, key=lambda i: i[0] != socket.AF_INET)
+
+
 def get_server_status(address, timeout=None):
     """Ping one server. Returns {online, name, players} (name/players may be None)."""
     timeout = timeout or config.PING_TIMEOUT
     result = {"online": False, "name": None, "players": None}
     try:
         host, port = split_address(address)
-        family, _, _, _, sockaddr = socket.getaddrinfo(host, port, type=socket.SOCK_DGRAM)[0]
+        family, _, _, _, sockaddr = resolve(host, port)[0]
         # Same packet the original checker used (0x02 = "unconnected ping, open connections").
         packet = bytes([UNCONNECTED_PING_OPEN]) + struct.pack(">q", random.randint(1, 2**31)) + RAKNET_MAGIC
         with socket.socket(family, socket.SOCK_DGRAM) as sock:
             sock.settimeout(timeout)
             sock.sendto(packet, sockaddr)
             data, _ = sock.recvfrom(2048)
-    except (OSError, ValueError):
+    except (OSError, ValueError, IndexError):
         return result
 
     result["online"] = True

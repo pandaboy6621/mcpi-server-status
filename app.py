@@ -20,6 +20,27 @@ BUCKET_MS = 15 * 60 * 1000
 
 app = Flask(__name__)
 
+
+class BasePathMiddleware:
+    """Serve the app both at / and under config.BASE_PATH (e.g. /mcpi/), for reverse proxies that keep the prefix."""
+
+    def __init__(self, wsgi_app, prefix):
+        self.wsgi_app = wsgi_app
+        self.prefix = prefix
+
+    def __call__(self, environ, start_response):
+        path = environ.get("PATH_INFO", "")
+        if self.prefix and path == self.prefix:
+            start_response("308 Permanent Redirect", [("Location", self.prefix + "/")])
+            return [b""]
+        if self.prefix and path.startswith(self.prefix + "/"):
+            environ["SCRIPT_NAME"] = environ.get("SCRIPT_NAME", "") + self.prefix
+            environ["PATH_INFO"] = path[len(self.prefix):]
+        return self.wsgi_app(environ, start_response)
+
+
+app.wsgi_app = BasePathMiddleware(app.wsgi_app, config.BASE_PATH)
+
 # When this process started its own checker (ms), or None if it was run with --no-checker.
 checker_started_at = None
 
