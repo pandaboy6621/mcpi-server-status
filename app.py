@@ -13,12 +13,31 @@ from flask import Flask, jsonify, render_template
 
 import config
 import db
+import history
 import ping
 
-HEARTBEAT_BUCKETS = 96          # 24h split into 15-minute slots
-BUCKET_MS = 15 * 60 * 1000
-
 app = Flask(__name__)
+
+
+class BasePathMiddleware:
+    """Serve the app both at / and under config.BASE_PATH (e.g. /mcpi/), for reverse proxies that keep the prefix."""
+
+    def __init__(self, wsgi_app, prefix):
+        self.wsgi_app = wsgi_app
+        self.prefix = prefix
+
+    def __call__(self, environ, start_response):
+        path = environ.get("PATH_INFO", "")
+        if self.prefix and path == self.prefix:
+            start_response("308 Permanent Redirect", [("Location", self.prefix + "/")])
+            return [b""]
+        if self.prefix and path.startswith(self.prefix + "/"):
+            environ["SCRIPT_NAME"] = environ.get("SCRIPT_NAME", "") + self.prefix
+            environ["PATH_INFO"] = path[len(self.prefix):]
+        return self.wsgi_app(environ, start_response)
+
+
+app.wsgi_app = BasePathMiddleware(app.wsgi_app, config.BASE_PATH)
 
 # When this process started its own checker (ms), or None if it was run with --no-checker.
 checker_started_at = None
@@ -53,25 +72,7 @@ def status_json():
 
 @app.route("/history.json")
 def history_json():
-    """Per server: 96 slots covering the last 24h. 1 = seen online, 0 = only seen offline, null = no data."""
-    now_ms = int(time.time() * 1000)
-    since_ms = now_ms - HEARTBEAT_BUCKETS * BUCKET_MS
-    addresses = [s["address"] for s in config.load_servers()]
-    history = {a: [None] * HEARTBEAT_BUCKETS for a in addresses}
-
-    for row in db.fetch_history_since(since_ms):
-        buckets = history.get(row["address"])
-        if buckets is None:
-            continue
-        idx = (row["recorded_at"] - since_ms) // BUCKET_MS
-        if 0 <= idx < HEARTBEAT_BUCKETS:
-            buckets[idx] = 1 if row["online"] or buckets[idx] == 1 else 0
-
-    return jsonify({
-        "since": since_ms,
-        "bucket_ms": BUCKET_MS,
-        "servers": [{"address": a, "buckets": b} for a, b in history.items()],
-    })
+    return jsonify(history.build_history())
 
 
 @app.route("/healthz")

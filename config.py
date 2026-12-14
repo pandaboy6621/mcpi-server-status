@@ -13,6 +13,10 @@ PING_INTERVAL = float(os.environ.get("MCPI_PING_INTERVAL", "30"))
 PING_TIMEOUT = float(os.environ.get("MCPI_PING_TIMEOUT", "5"))
 HISTORY_DAYS = int(os.environ.get("MCPI_HISTORY_DAYS", "7"))
 
+# Serve the site under a sub-path too, e.g. "/mcpi" for example.com/mcpi/. The root keeps working.
+_base = os.environ.get("MCPI_BASE_PATH", "").strip("/")
+BASE_PATH = f"/{_base}" if _base else ""
+
 
 def load_servers(path=None):
     """Read the server list. Entries may be plain address strings or dicts."""

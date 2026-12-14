@@ -152,7 +152,7 @@
 
             const checked = status.checked_at;
             const started = status.checker_started_at;
-            const staleAfter = (status.interval || 30) * 4 * 1000;
+            const staleAfter = status.stale_after_ms || (status.interval || 30) * 4 * 1000;
             const firstCheckPending = !checked || (started && checked < started);
             if (firstCheckPending && (!started || now - started < staleAfter)) {
                 // App just started: the results on screen (if any) are from the previous run.
@@ -160,7 +160,9 @@
                     ? `Checking servers… Showing results from ${ago(checked, now)} until the first check finishes.`
                     : 'Checking servers… Results will appear in a few seconds.');
                 scheduleSoon();
-            } else if (now - checked > staleAfter) {
+            } else if (status.mode === 'static' && Date.now() - checked > staleAfter) {
+                setBanner(`These results are from ${ago(checked, Date.now())}. The scheduled check on GitHub Actions hasn't run since then.`);
+            } else if (status.mode !== 'static' && now - checked > staleAfter) {
                 setBanner(started
                     ? `The status checker hasn't finished a check since ${ago(checked, now)}. Look at the terminal running app.py for errors.`
                     : `The status checker hasn't run since ${ago(checked, now)}, so this data may be out of date. Start it with "python app.py" (or "python ping.py --loop").`);
@@ -168,7 +170,7 @@
                 setBanner('');
             }
             $('last-updated').textContent = checked
-                ? `Last checked ${new Date(checked).toLocaleString()}`
+                ? `Last checked ${new Date(checked).toLocaleString()}${status.mode === 'static' ? ` · checks run about every ${Math.round((status.interval || 300) / 60)} minutes` : ''}`
                 : 'Not checked yet';
         } catch (err) {
             console.error('Refresh failed', err);
