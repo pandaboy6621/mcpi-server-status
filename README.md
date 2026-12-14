@@ -8,7 +8,20 @@ A small web page that shows whether **Minecraft: Pi Edition** (MCPI / MCPI-Rebor
 - Warns you when the data is out of date (for example, if the checker has stopped)
 - Server list lives in [`servers.json`](servers.json), so you don't have to edit code
 
+**Live site:** <https://liyafixes.dev/mcpi-server-status/>
+
 ## Quick start
+
+### Option 0: GitHub Pages (no server needed)
+
+The live site above runs entirely on GitHub. [`.github/workflows/pages.yml`](.github/workflows/pages.yml) runs every 5 minutes: it pings each server once with [`build_static.py`](build_static.py), builds a static copy of the page with fresh `status.json` and `history.json`, and deploys it to Pages. Uptime and the 24-hour history carry over between runs by reading the previous `status.json` and `samples.json` back from the live site.
+
+To run your own copy: fork the repo, set **Settings → Pages → Source** to **GitHub Actions**, and change `MCPI_SITE_URL` in the workflow to your Pages address.
+
+Things to know:
+- GitHub often starts scheduled runs late, so checks happen roughly every 5–15 minutes rather than exactly every 5.
+- GitHub pauses scheduled workflows after 60 days without repository activity. Re-enable it in the **Actions** tab if updates stop.
+- Build it locally with `python build_static.py _site`.
 
 ### Option 1: Docker (easiest)
 

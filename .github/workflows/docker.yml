@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Check Python files compile
-        run: python3 -m py_compile app.py ping.py db.py config.py
+        run: python3 -m py_compile app.py ping.py db.py config.py history.py build_static.py
 
       # arm64 so it also runs on a Raspberry Pi.
       - uses: docker/setup-qemu-action@v4
