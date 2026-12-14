@@ -4,7 +4,7 @@ name: GitHub Pages
 # and it pauses schedules after 60 days with no repository activity (re-enable them in the Actions tab).
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "3-59/5 * * * *"   # :03, :08, ... avoids the busy top of the hour, where GitHub drops runs
   push:
     branches: [main]
   workflow_dispatch:
